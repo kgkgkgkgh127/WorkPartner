@@ -17,6 +17,7 @@ namespace WorkPartner.Services.Implementations
             return Task.CompletedTask;
         }
 
+
         public void SaveSettings(AppSettings settings)
         {
             DataManager.SaveSettings(settings);
