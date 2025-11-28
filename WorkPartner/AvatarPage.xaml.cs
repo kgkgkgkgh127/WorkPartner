@@ -1,5 +1,4 @@
-﻿// [최종 수정] WorkPartner/AvatarPage.xaml.cs
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -15,20 +14,20 @@ namespace WorkPartner
 {
     public partial class AvatarPage : UserControl
     {
-        private AppSettings _savedSettings; // 실제 저장된 설정
-        private AppSettings _previewSettings; // 미리보기용 임시 설정
+        private AppSettings _savedSettings;
+        private AppSettings _previewSettings;
 
         private List<ShopItem> _allItems;
-        private ItemType _selectedCategory = ItemType.Background; // 기본 카테고리
+        private ItemType _selectedCategory = ItemType.Background;
         private Button _selectedCategoryButton = null;
 
-        private ShopItem _selectedShopItem; // 현재 상점에서 선택한 아이템
-        private Border _selectedItemBorder; // 현재 상점에서 선택한 아이템의 테두리
+        private ShopItem _selectedShopItem; 
+        private Border _selectedItemBorder; 
 
         private HslColorPicker _hslPicker;
         private AvatarPageHelpers _avatarHelpers;
 
-        private string _currentPickerGroup = "Item"; // "Item", "Hair", "Skin"
+        private string _currentPickerGroup = "Item"; 
 
 
         public AvatarPage()
@@ -68,7 +67,7 @@ namespace WorkPartner
             CharacterPreview.UpdateCharacter(_previewSettings);
             PopulateCategories();
             UpdateItemList();
-            UpdateControlsVisibility(); // 초기화
+            UpdateControlsVisibility();
         }
 
         #region 카테고리 및 아이템 목록 UI
@@ -77,7 +76,6 @@ namespace WorkPartner
             CategoryPanel.Children.Clear();
             var categories = _allItems.Select(i => i.Type).Distinct().OrderBy(t => GetCategoryOrder(t));
 
-            // ✨ [수정] 'Scalp'(두피) 파츠만 숨깁니다.
             var basicPartsToExclude = new[] { ItemType.Scalp };
 
             foreach (var category in categories)
@@ -156,7 +154,7 @@ namespace WorkPartner
             if (!string.IsNullOrEmpty(item.IconPath))
             {
                 try { image.Source = LoadBitmapImageOnLoad(item.IconPath); }
-                catch { /* Image not found */ }
+                catch {  }
             }
 
             var nameLabel = new TextBlock { Text = item.Name, FontSize = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 18), Foreground = (Brush)FindResource("PrimaryTextBrush") };
@@ -259,7 +257,7 @@ namespace WorkPartner
                 CharacterPreview.SetPartColor("Skin", newColor);
                 UpdateGroupColorHex("Skin", newColorHex);
             }
-            else // "Item" (기존 로직)
+            else
             {
                 if (_selectedShopItem == null || !IsItemEquippedInPreview(_selectedShopItem)) return;
 
@@ -283,19 +281,16 @@ namespace WorkPartner
             string currentHex = null;
             Color currentColor = Colors.White;
 
-            // 1. "Hair" 그룹 카테고리인지 확인
             if (IsHairCategory(_selectedCategory))
             {
                 _currentPickerGroup = "Hair";
                 currentHex = GetGroupColorHex("Hair");
             }
-            // 2. "Skin" 그룹 카테고리인지 확인
             else if (IsSkinCategory(_selectedCategory))
             {
                 _currentPickerGroup = "Skin";
                 currentHex = GetGroupColorHex("Skin");
             }
-            // 3. (기존 로직) 개별 아이템 색상 변경
             else if (_selectedShopItem != null && _selectedShopItem.CanChangeColor && IsItemEquippedInPreview(_selectedShopItem))
             {
                 _currentPickerGroup = "Item";
@@ -303,18 +298,16 @@ namespace WorkPartner
                 _previewSettings.EquippedParts.TryGetValue(_selectedShopItem.Type, out var itemInfo);
                 currentHex = itemInfo?.ColorHex;
             }
-            // 4. 비활성 상태 (얼굴 표정 등)
             else
             {
                 _currentPickerGroup = "Item";
-                currentHex = "#FFFFFF"; // 기본 흰색
+                currentHex = "#FFFFFF"; 
             }
 
-            // HSL 피커의 현재 색상 설정
             if (!string.IsNullOrEmpty(currentHex))
             {
                 try { currentColor = (Color)ColorConverter.ConvertFromString(currentHex); }
-                catch { /* 기본값 White 사용 */ }
+                catch {  }
             }
 
             (double H, double S, double L) hsl = WpfColorToHsl(currentColor);
@@ -387,7 +380,6 @@ namespace WorkPartner
 
         #region 유틸리티 메서드
 
-        // ✨ [수정] 색상 그룹 헬퍼 (Face -> Head)
         private bool IsHairCategory(ItemType category)
         {
             return category == ItemType.FrontHair || category == ItemType.BackHair || category == ItemType.Scalp;
@@ -398,20 +390,17 @@ namespace WorkPartner
             return category == ItemType.Head || category == ItemType.Upper || category == ItemType.Lower;
         }
 
-        // ✨ [수정] 그룹 대표 색상 헬퍼 (Face -> Head)
         private string GetGroupColorHex(string groupType)
         {
-            // 피부색은 'Head', 머리색은 'BackHair'를 기준으로 색을 가져옴
             ItemType representativePart = (groupType == "Skin") ? ItemType.Head : ItemType.BackHair;
 
             if (_previewSettings.EquippedParts.TryGetValue(representativePart, out var itemInfo) && itemInfo != null)
             {
                 return itemInfo.ColorHex;
             }
-            return null; // (기본 흰색이 적용됨)
+            return null; 
         }
 
-        // ✨ [수정] 그룹 색상 저장 헬퍼 (Face -> Head)
         private void UpdateGroupColorHex(string groupType, string newColorHex)
         {
             List<ItemType> typesToUpdate = new List<ItemType>();
@@ -440,12 +429,11 @@ namespace WorkPartner
 
         private string GetCategoryDisplayName(ItemType itemType)
         {
-            // ✨ [수정] 카테고리 이름 명확화
             return itemType switch
             {
                 ItemType.FrontHair => "앞머리",
                 ItemType.BackHair => "뒷머리",
-                ItemType.Face => "얼굴(표정)", // ✨ 수정
+                ItemType.Face => "얼굴(표정)",
                 ItemType.Top => "상의",
                 ItemType.Outerwear => "아우터",
                 ItemType.Bottom => "하의",
@@ -454,10 +442,10 @@ namespace WorkPartner
                 ItemType.AnimalEar => "동물귀",
                 ItemType.Shoes => "신발",
                 ItemType.Background => "배경",
-                ItemType.Scalp => "두피", // (어차피 숨겨짐)
-                ItemType.Head => "머리(피부)", // ✨ 수정
-                ItemType.Upper => "상체(피부)", // ✨ 수정
-                ItemType.Lower => "하체(피부)", // ✨ 수정
+                ItemType.Scalp => "두피", 
+                ItemType.Head => "머리(피부)", 
+                ItemType.Upper => "상체(피부)", 
+                ItemType.Lower => "하체(피부)",
                 _ => itemType.ToString(),
             };
         }
@@ -468,17 +456,17 @@ namespace WorkPartner
             {
                 ItemType.Background => 1,
                 ItemType.Tail => 2,
-                ItemType.Lower => 3, // 피부
+                ItemType.Lower => 3,
                 ItemType.Bottom => 4,
-                ItemType.Upper => 5, // 피부
+                ItemType.Upper => 5,
                 ItemType.Top => 6,
                 ItemType.Outerwear => 7,
-                ItemType.Head => 8, // 피부
-                ItemType.Scalp => 9, // 머리 (숨김)
-                ItemType.BackHair => 10, // 머리
-                ItemType.Face => 11, // 얼굴(표정) ✨
+                ItemType.Head => 8, 
+                ItemType.Scalp => 9, 
+                ItemType.BackHair => 10,
+                ItemType.Face => 11, 
                 ItemType.AnimalEar => 12,
-                ItemType.FrontHair => 13, // 머리
+                ItemType.FrontHair => 13, 
                 ItemType.Accessory => 14,
                 ItemType.Shoes => 15,
                 _ => 100,
@@ -531,7 +519,7 @@ namespace WorkPartner
 
             if (max == min)
             {
-                h = s = 0; // 회색조
+                h = s = 0;
             }
             else
             {
@@ -546,15 +534,15 @@ namespace WorkPartner
                 {
                     h = (b - r) / delta + 2.0;
                 }
-                else // max == b
+                else 
                 {
                     h = (r - g) / delta + 4.0;
                 }
 
-                h /= 6.0; // 0-1 범위로 정규화
+                h /= 6.0;
             }
 
-            return (h * 360.0, s, l); // H(0-360), S(0-1), L(0-1)
+            return (h * 360.0, s, l); 
         }
 
         #endregion

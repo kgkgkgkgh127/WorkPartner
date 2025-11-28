@@ -1,5 +1,4 @@
-﻿// 파일: Services/Implementations/TimeLogService.cs
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -20,7 +19,7 @@ namespace WorkPartner.Services.Implementations
             }
             try
             {
-                await using var stream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite); // ✨ [수정]
+                await using var stream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 var logs = await JsonSerializer.DeserializeAsync<ObservableCollection<TimeLogEntry>>(stream);
                 return logs ?? new ObservableCollection<TimeLogEntry>();
             }

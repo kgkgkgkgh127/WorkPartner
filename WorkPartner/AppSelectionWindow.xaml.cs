@@ -11,12 +11,12 @@ namespace WorkPartner
         public AppSelectionWindow(List<InstalledProgram> apps)
         {
             InitializeComponent();
-            AppListView.ItemsSource = apps; // Corrected control name
+            AppListView.ItemsSource = apps;
         }
 
         private void OkButton_Click(object sender, RoutedEventArgs e)
         {
-            if (AppListView.SelectedItem is InstalledProgram selectedApp) // Corrected control name
+            if (AppListView.SelectedItem is InstalledProgram selectedApp) 
             {
                 SelectedAppKeyword = selectedApp.ProcessName;
                 this.DialogResult = true;
@@ -28,7 +28,6 @@ namespace WorkPartner
             }
         }
 
-        // Added missing event handler
         private void AppListView_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
             OkButton_Click(sender, e);

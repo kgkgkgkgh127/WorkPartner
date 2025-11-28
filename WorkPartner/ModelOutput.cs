@@ -1,5 +1,4 @@
-﻿// 파일: WorkPartner/ModelOutput.cs
-using Microsoft.ML.Data; // 👈 [추가]
+﻿using Microsoft.ML.Data; // 👈 [추가]
 
 namespace WorkPartner
 {

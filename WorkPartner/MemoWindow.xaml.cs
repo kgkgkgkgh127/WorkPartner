@@ -70,16 +70,13 @@ namespace WorkPartner
             {
                 bool isNowPinned = PinCheckBox.IsChecked ?? false;
 
-                // 모든 메모의 고정 상태를 해제
                 foreach (var memo in AllMemos)
                 {
                     memo.IsPinned = false;
                 }
 
-                // 현재 선택된 메모만 고정 (체크된 경우)
                 selectedMemo.IsPinned = isNowPinned;
 
-                // UI 즉시 새로고침
                 MemoListBox.Items.Refresh();
             }
         }

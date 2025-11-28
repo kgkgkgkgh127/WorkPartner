@@ -1,10 +1,9 @@
-﻿// 파일: AnalysisPage.xaml.cs
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel; // INotifyPropertyChanged 사용 위해 필요
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
-using System.Runtime.CompilerServices; // CallerMemberName 사용 위해 필요
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
@@ -12,25 +11,21 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using LiveCharts;
 using LiveCharts.Wpf;
-using System.Diagnostics; // 👈 Debug.WriteLine을 위해 필요합니다.
-using WorkPartner.AI; // PredictionService, ModelInput 등이 정의된 네임스페이스
-using System.Windows.Media; // 👈 [이 using 문이 없으면 추가해주세요]
+using System.Diagnostics;
+using WorkPartner.AI;
+using System.Windows.Media;
 
 namespace WorkPartner
 {
-    // INotifyPropertyChanged 인터페이스 구현
     public partial class AnalysisPage : UserControl, INotifyPropertyChanged
     {
         // --- 멤버 변수 ---
         private readonly string _timeLogFilePath = DataManager.TimeLogFilePath;
         private readonly string _tasksFilePath = DataManager.TasksFilePath;
-        private IEnumerable<TimeLogEntry> _allTimeLogs; // 👈 IEnumerable<T> 타입으로 변경
+        private IEnumerable<TimeLogEntry> _allTimeLogs; 
         private bool _isDataLoaded = false;
         private PredictionService _predictionService;
 
-        // --- 차트 바인딩 속성 ---
-
-        // 시간대별 집중도 (라인)
         private SeriesCollection _hourAnalysisSeries;
         public SeriesCollection HourAnalysisSeries
         {
@@ -38,7 +33,6 @@ namespace WorkPartner
             set => SetProperty(ref _hourAnalysisSeries, value);
         }
 
-        // 시간대별 X축 레이블 (공유)
         private string[] _hourLabels;
         public string[] HourLabels
         {
@@ -46,10 +40,8 @@ namespace WorkPartner
             set => SetProperty(ref _hourLabels, value);
         }
 
-        // 집중도 Y축 포맷터 (소수점)
         public Func<double, string> YFormatter { get; set; }
 
-        // 집중도 분포 (세로 막대)
         private SeriesCollection _focusDistributionSeries;
         public SeriesCollection FocusDistributionSeries
         {
@@ -57,7 +49,6 @@ namespace WorkPartner
             set => SetProperty(ref _focusDistributionSeries, value);
         }
 
-        // 집중도 분포 X축 레이블
         private string[] _focusDistributionLabels;
         public string[] FocusDistributionLabels
         {
@@ -65,7 +56,6 @@ namespace WorkPartner
             set => SetProperty(ref _focusDistributionLabels, value);
         }
 
-        // 시간대별 학습 시간 (가로 막대)
         private SeriesCollection _hourlyTimeSeries;
         public SeriesCollection HourlyTimeSeries
         {
@@ -73,10 +63,9 @@ namespace WorkPartner
             set => SetProperty(ref _hourlyTimeSeries, value);
         }
 
-        // 정수 Y축 포맷터
         public Func<double, string> YFormatterInt { get; set; }
 
-        private ViewModels.DashboardViewModel _viewModel; // ViewModel을 저장할 변수 선언
+        private ViewModels.DashboardViewModel _viewModel;
 
 
         private bool _isModelTrained = false;
@@ -93,20 +82,18 @@ namespace WorkPartner
             _allTimeLogs = new List<TimeLogEntry>();
             _predictionService = new PredictionService();
 
-            // 속성 초기화
             HourAnalysisSeries = new SeriesCollection();
             FocusDistributionSeries = new SeriesCollection();
             HourlyTimeSeries = new SeriesCollection();
 
-            YFormatter = value => value.ToString("N1"); // 소수점 1자리
-            YFormatterInt = value => ((int)value).ToString(); // 정수
+            YFormatter = value => value.ToString("N1"); 
+            YFormatterInt = value => ((int)value).ToString();
 
-            DataContext = this; // 데이터 바인딩 컨텍스트 설정
+            DataContext = this;
             InitializePredictionUI();
-            this.Loaded += AnalysisPage_Loaded; // ◀◀ 최초 1회 로드 이벤트 연결
+            this.Loaded += AnalysisPage_Loaded;
         }
 
-        // --- 초기화 메서드 ---
         private void InitializePredictionUI()
         {
             DayOfWeekPredictionComboBox.ItemsSource = Enum.GetValues(typeof(DayOfWeek)).Cast<DayOfWeek>().Select(d => ToKoreanDayOfWeek(d));
@@ -116,7 +103,6 @@ namespace WorkPartner
             HourPredictionComboBox.SelectedItem = $"{DateTime.Now.Hour:00}시";
         }
 
-        // --- 데이터 로딩 및 분석 ---
         public async Task LoadAndAnalyzeData()
         {
             await LoadDataAsync();
@@ -125,23 +111,15 @@ namespace WorkPartner
 
         private async void AnalysisPage_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
-            // ▼▼▼ [ 아래 코드로 전체 교체 ] ▼▼▼
             if (e.NewValue is true && _isDataLoaded)
             {
-                // 이미 한 번 로드된 상태에서 다시 페이지에 진입할 때 (새로고침)
-                await LoadDataAsync(); // 1. 데이터만 새로 가져오고
-                UpdateAllAnalyses();   // 2. 분석/차트 새로 그리기
+                await LoadDataAsync();
+                UpdateAllAnalyses();
             }
-            // ▲▲▲ [ 여기까지 ] ▲▲▲
         }
 
-        // ▼▼▼ [이 메서드를 추가하세요] ▼▼▼
-        /// <summary>
-        /// AI 모델(user_model.zip) 존재 여부를 확인하고 UI 상태를 갱신합니다.
-        /// </summary>
         private void UpdatePredictionUIState()
         {
-            // DataManager.UserModelFilePath 파일이 있는지 확인
             IsModelTrained = File.Exists(DataManager.UserModelFilePath);
 
             if (IsModelTrained)
@@ -153,51 +131,36 @@ namespace WorkPartner
                 PredictionResultTextBlock.Text = "AI 예측을 사용하려면 먼저 '모델 훈련하기' 버튼을 눌러주세요.";
             }
         }
-        // ▲▲▲ [여기까지 추가] ▲▲▲
 
         private void AnalysisPage_Loaded(object sender, RoutedEventArgs e)
         {
-            // 컨트롤이 화면에 완전히 로드된 후 딱 1번만 실행
             if (!_isDataLoaded)
             {
-                // ▼▼▼ [ "System.Windows.Threading.Dispatcher" -> "this.Dispatcher"로 수정 ] ▼▼▼
-                // (CS0120 오류: 'this'가 가리키는 현재 객체의 Dispatcher를 사용해야 함)
                 _ = this.Dispatcher.InvokeAsync(async () =>
                 {
                     await LoadAndAnalyzeData();
-                    UpdatePredictionUIState(); // 👈 페이지 로드 시 UI 상태 갱신
-                    _isDataLoaded = true;      // 로드 완료 플래그 설정
+                    UpdatePredictionUIState();
+                    _isDataLoaded = true;
                 }, System.Windows.Threading.DispatcherPriority.Background);
-                // ▲▲▲ [ 수정 완료 ] ▲▲▲
             }
         }
 
 
         private async Task LoadDataAsync()
         {
-            // ▼▼▼ [수정] 파일 로드 대신 ViewModel에서 데이터 가져오기 ▼▼▼
             if (_viewModel != null)
             {
-                // 1. 시간 기록 (파일 대신 VM 메모리 사용)
-                _allTimeLogs = _viewModel.TimeLogEntries; // 👈 .ToList() 제거 (단순 참조)
+                _allTimeLogs = _viewModel.TimeLogEntries; 
 
-                // 2. 과목 목록 (파일 대신 VM 메모리 사용)
                 var tasks = _viewModel.TaskItems.ToList();
                 TaskPredictionComboBox.ItemsSource = tasks.Select(t => t.Text);
                 if (tasks.Any()) TaskPredictionComboBox.SelectedIndex = 0;
             }
             else
             {
-                // (폴백) ViewModel이 없는 경우 (오류)
                 _allTimeLogs = new List<TimeLogEntry>();
                 MessageBox.Show("데이터를 불러오는 데 실패했습니다. (ViewModel 누락)");
             }
-            // ▲▲▲ [수정 완료] ▲▲▲
-
-            // (참고) Task 로딩은 비동기일 필요가 없어졌으므로 'await'가 필요 없지만,
-            // 메서드 시그니처(async Task) 유지를 위해 'await Task.CompletedTask;'를
-            // 리턴 직전에 추가하거나, 메서드 전체에서 async/await를 제거할 수 있습니다.
-            // 여기서는 간단하게 await Task.CompletedTask; 를 맨 끝에 추가하겠습니다.
 
             await Task.CompletedTask;
         }
@@ -205,12 +168,11 @@ namespace WorkPartner
         private void UpdateAllAnalyses()
         {
             UpdateTotalStudyTime();
-            UpdateTaskFocusAnalysis(); // 집중도 분석 (탭 2)
-            UpdateHourlyAnalysis();    // 시간대별 분석 (탭 3)
-            GenerateWorkRestPatternSuggestion(); // AI 제안
+            UpdateTaskFocusAnalysis();
+            UpdateHourlyAnalysis(); 
+            GenerateWorkRestPatternSuggestion();
         }
 
-        // --- 개별 분석 메서드 ---
         private void UpdateTotalStudyTime()
         {
             TimeSpan totalDuration = TimeSpan.FromSeconds(_allTimeLogs.Sum(log => log.Duration.TotalSeconds));
@@ -222,19 +184,13 @@ namespace WorkPartner
         }
 
 
-        private void UpdateTaskFocusAnalysis() // 탭 2: 집중도 분석 (평균, 분포, 과목별 표)
+        private void UpdateTaskFocusAnalysis() 
         {
             var validLogs = _allTimeLogs.Where(log => log.FocusScore > 0).ToList();
 
-            // 전체 평균 집중도
             double overallAvgFocus = validLogs.Any() ? validLogs.Average(log => log.FocusScore) : 0;
             AverageFocusScoreTextBlock.Text = overallAvgFocus.ToString("F1");
 
-            // 집중도 점수 분포 (세로 막대 차트)
-
-            // ▼▼▼ [수정 1] FocusDistributionSeries.Clear()를 삭제합니다. ▼▼▼
-            // FocusDistributionSeries.Clear(); // ◀◀ 이 줄 삭제 (충돌 원인)
-            // ▲▲▲
 
             var focusCounts = validLogs
                 .GroupBy(log => log.FocusScore)
@@ -252,9 +208,6 @@ namespace WorkPartner
                 distributionLabels.Add($"{score}점");
             }
 
-            // ▼▼▼ [수정 2] 새 컬렉션을 '만들어서' '교체'합니다. (Clear/Add 대신) ▼▼▼
-
-            // 1. ColumnSeries 객체를 먼저 생성합니다.
             var columnSeries = new ColumnSeries
             {
                 Title = "횟수",
@@ -262,21 +215,15 @@ namespace WorkPartner
                 DataLabels = true
             };
 
-            // 2. [핵심] C# 코드로 'Fill' 속성을 'AccentColorBrush' 리소스에 동적으로 바인딩합니다.
             columnSeries.SetResourceReference(Series.FillProperty, "AccentColorBrush");
-
-            // 3. [요청 3] 데이터 라벨(숫자) 글자색도 테마 색으로 바인딩합니다.
             columnSeries.SetResourceReference(Series.ForegroundProperty, "AccentColorBrush");
-
-            // 4. 준비된 시리즈로 컬렉션을 만듭니다.
+            
             var localFocusDistributionSeries = new SeriesCollection { columnSeries };
 
-            FocusDistributionSeries = localFocusDistributionSeries; // ◀◀ UI가 이 변경을 감지하고 새로 그림
-            // ▲▲▲
+            FocusDistributionSeries = localFocusDistributionSeries; 
 
             FocusDistributionLabels = distributionLabels.ToArray();
 
-            // 과목별 평균 집중도 (표)
             var taskFocusAnalysis = validLogs
                 .GroupBy(log => log.TaskText)
                 .Select(group => new TaskFocusAnalysisResult
@@ -290,14 +237,8 @@ namespace WorkPartner
             TaskFocusGrid.ItemsSource = taskFocusAnalysis;
         }
 
-        private void UpdateHourlyAnalysis() // 탭 3: 시간대별 분석 (집중도 라인, 학습 시간 막대)
+        private void UpdateHourlyAnalysis() 
         {
-            // 시간대별 평균 집중도 (라인 차트)
-
-            // ▼▼▼ [수정 1] HourAnalysisSeries.Clear()를 삭제합니다. ▼▼▼
-            // HourAnalysisSeries.Clear(); // ◀◀ 이 줄 삭제 (충돌 원인)
-            // ▲▲▲
-
             var hourlyFocus = _allTimeLogs
                 .Where(log => log.FocusScore > 0)
                 .GroupBy(log => log.StartTime.Hour)
@@ -306,7 +247,7 @@ namespace WorkPartner
                 .ToList();
 
             var focusChartValues = new ChartValues<double>();
-            var labels = new List<string>(); // X축 레이블 공유
+            var labels = new List<string>(); 
 
             for (int i = 0; i < 24; i++)
             {
@@ -315,9 +256,6 @@ namespace WorkPartner
                 labels.Add($"{i}시");
             }
 
-            // ▼▼▼ [수정 2] 새 컬렉션을 '만들어서' '교체'합니다. ▼▼▼
-
-            // 1. LineSeries 객체를 먼저 생성합니다.
             var lineSeries = new LineSeries
             {
                 Title = "평균 집중도",
@@ -325,25 +263,15 @@ namespace WorkPartner
                 PointGeometry = null
             };
 
-            // 2. [핵심] 'Stroke' (선 색상) 속성을 'AccentColorBrush' 리소스에 동적으로 바인딩합니다.
             lineSeries.SetResourceReference(Series.StrokeProperty, "AccentColorBrush");
 
-            // 3. [요청 1] 'Fill' (채우기) 속성을 XAML에서 만든 30% 투명 브러시에 바인딩합니다.
             lineSeries.SetResourceReference(Series.FillProperty, "AccentColorFillBrush");
 
-            // 4. 준비된 시리즈로 컬렉션을 만듭니다.
             var localHourAnalysisSeries = new SeriesCollection { lineSeries };
 
-            HourAnalysisSeries = localHourAnalysisSeries; // ◀◀ UI가 이 변경을 감지하고 새로 그림
-            // ▲▲▲
+            HourAnalysisSeries = localHourAnalysisSeries;
 
             HourLabels = labels.ToArray();
-
-            // 시간대별 총 학습 시간 (가로 막대 차트)
-
-            // ▼▼▼ [수정 3] HourlyTimeSeries.Clear()를 삭제합니다. ▼▼▼
-            // HourlyTimeSeries.Clear(); // ◀◀ 이 줄 삭제 (충돌 원인)
-            // ▲▲▲
 
             var hourlyTime = _allTimeLogs
                 .GroupBy(log => log.StartTime.Hour)
@@ -359,33 +287,24 @@ namespace WorkPartner
                 timeChartValues.Add(timeData?.TotalMinutes ?? 0);
             }
 
-            // ▼▼▼ [수정 4] 새 컬렉션을 '만들어서' '교체'합니다. ▼▼▼
-
-            // 1. RowSeries 객체를 먼저 생성합니다.
             var rowSeries = new RowSeries
             {
                 Title = "학습 시간(분)",
                 Values = timeChartValues,
                 DataLabels = true,
-                // 2. [!!! 여기가 수정되었습니다 !!!]
-                // Y (인덱스) 대신 X (실제 값)를 표시하도록 변경합니다.
-                LabelPoint = (chartPoint) => ((int)chartPoint.X).ToString() // 👈 Y를 X로 변경
+                LabelPoint = (chartPoint) => ((int)chartPoint.X).ToString()
             };
-            // 3. [핵심] 'Fill' 속성을 'AccentColorBrush' 리소스에 동적으로 바인딩합니다.
             rowSeries.SetResourceReference(Series.FillProperty, "AccentColorBrush");
 
-            // 4. [요청 3] 데이터 라벨(숫자) 글자색도 테마 색으로 바인딩합니다.
             rowSeries.SetResourceReference(Series.ForegroundProperty, "AccentColorBrush");
 
-            // 5. 준비된 시리즈로 컬렉션을 만듭니다.
             var localHourlyTimeSeries = new SeriesCollection { rowSeries };
-            HourlyTimeSeries = localHourlyTimeSeries; // ◀◀ UI가 이 변경을 감지하고 새로 그림
-            // ▲▲▲
+            HourlyTimeSeries = localHourlyTimeSeries; 
         }
 
-        private void GenerateWorkRestPatternSuggestion() // AI 제안
+        private void GenerateWorkRestPatternSuggestion() 
         {
-            if (_allTimeLogs.Count() < 10) // 👈 [수정] .Count() 메서드 호출로 변경
+            if (_allTimeLogs.Count() < 10) 
             {
                 WorkRestPatternSuggestionTextBlock.Text = "데이터가 더 필요합니다. 최소 10개 이상의 학습 기록이 쌓이면 분석을 제공합니다."; return;
             }
@@ -398,10 +317,9 @@ namespace WorkPartner
                 var currentLog = sortedLogs[i];
                 var nextLog = sortedLogs[i + 1];
 
-                if (currentLog.FocusScore > 0 && nextLog.FocusScore > 0) // 집중도 점수가 있는 기록만 고려
+                if (currentLog.FocusScore > 0 && nextLog.FocusScore > 0) 
                 {
                     var restTime = nextLog.StartTime - currentLog.EndTime;
-                    // 유효한 휴식 시간 범위 (1분 초과, 2시간 미만)
                     if (restTime.TotalMinutes > 1 && restTime.TotalHours < 2)
                     {
                         sessions.Add(new WorkRestPattern
@@ -420,7 +338,6 @@ namespace WorkPartner
                 return;
             }
 
-            // 작업 시간은 10분 단위, 휴식 시간은 5분 단위로 그룹화하여 평균 집중도 계산
             var bestPattern = sessions
                 .GroupBy(p => new { Work = RoundToNearest(p.WorkDurationMinutes, 10), Rest = RoundToNearest(p.RestDurationMinutes, 5) })
                 .Select(g => new
@@ -429,7 +346,7 @@ namespace WorkPartner
                     AvgFocus = g.Average(p => p.NextSessionFocusScore),
                     Count = g.Count()
                 })
-                .Where(p => p.Count > 2) // 최소 3번 이상 나타난 패턴만 고려
+                .Where(p => p.Count > 2)
                 .OrderByDescending(p => p.AvgFocus)
                 .FirstOrDefault();
 
@@ -443,7 +360,6 @@ namespace WorkPartner
             }
         }
 
-        // --- 유틸리티 메서드 ---
         private int RoundToNearest(int number, int nearest)
         {
             return (int)(Math.Round(number / (double)nearest) * nearest);
@@ -479,26 +395,14 @@ namespace WorkPartner
             }
         }
 
-        // --- 이벤트 핸들러 ---
-
-        /// <summary>
-        /// [통합 버튼] 항상 모델을 재훈련한 후, 즉시 예측을 수행합니다.
-        /// </summary>
-// (약 467줄 근처)
-        /// <summary>
-        /// [최적화 수정] '훈련' 기능을 제거하고, '예측'만 즉시 수행합니다.
-        /// </summary>
         private void PredictButton_Click(object sender, RoutedEventArgs e)
         {
-            // 1. [신규] 모델이 훈련되었는지 '먼저' 확인합니다.
-            // (IsModelTrained는 user_model.zip 파일 존재 여부를 확인합니다)
             if (!IsModelTrained)
             {
                 PredictionResultTextBlock.Text = "❌ 예측 실패: 모델이 훈련되지 않았습니다.\n먼저 '모델 훈련하기' 버튼을 눌러주세요.";
                 return;
             }
 
-            // 2. 예측할 항목(콤보박스)이 모두 선택되었는지 확인 (기존 로직)
             if (TaskPredictionComboBox.SelectedItem == null ||
                 DayOfWeekPredictionComboBox.SelectedItem == null ||
                 HourPredictionComboBox.SelectedItem == null)
@@ -507,32 +411,27 @@ namespace WorkPartner
                 return;
             }
 
-            // 3. [신규] UI 비활성화 없이 '즉시' 예측을 실행합니다.
             try
             {
                 var input = new ModelInput
                 {
                     TaskName = TaskPredictionComboBox.SelectedItem as string ?? "",
                     DayOfWeek = (float)FromKoreanDayOfWeek(DayOfWeekPredictionComboBox.SelectedItem as string),
-                    Hour = (float)HourPredictionComboBox.SelectedIndex, // 0-23
-                    Duration = 60 // 예측 기준 시간 (예: 60분)
+                    Hour = (float)HourPredictionComboBox.SelectedIndex, 
+                    Duration = 60 
                 };
 
-                // 4. 훈련된 모델로 예측만 수행 (매우 빠름)
                 float prediction = _predictionService.Predict(input);
-                prediction = Math.Max(0, Math.Min(5, prediction)); // 0~5점 사이로 보정
+                prediction = Math.Max(0, Math.Min(5, prediction));
 
-                // "훈련 완료!" 문구 제거
                 PredictionResultTextBlock.Text = $"✅ 예측 집중도 점수: {prediction:F2} / 5.0";
             }
             catch (Exception ex)
             {
-                // 5. 예측 로직(Predict)에서 발생하는 예외
                 PredictionResultTextBlock.Text = $"❌ 예측 중 오류 발생: {ex.Message}";
                 Debug.WriteLine($"[AnalysisPage Error] Predict logic failed: {ex.Message}");
                 Debug.WriteLine($"[StackTrace] {ex.StackTrace}");
             }
-            // 6. [신규] 앱을 멈추게 했던 Task.Run, this.IsEnabled 토글, finally 블록 모두 제거
         }
 
         private async void RetrainButton_Click(object sender, RoutedEventArgs e)
@@ -550,8 +449,7 @@ namespace WorkPartner
 
             PredictionResultTextBlock.Text = "모델 훈련 중... 잠시만 기다려주세요...";
 
-            // 훈련 로직을 백그라운드 스레드에서 실행 (UI 멈춤 방지)
-            bool success = await Task.Run(() => _predictionService.TrainModel(_allTimeLogs.ToList())); // 👈 [수정] .ToList()로 변환
+            bool success = await Task.Run(() => _predictionService.TrainModel(_allTimeLogs.ToList()));
             if (success)
             {
                 PredictionResultTextBlock.Text = "✅ 모델 훈련이 완료되었습니다! 이제 예측 기능이 더 정확해집니다.";
@@ -564,7 +462,7 @@ namespace WorkPartner
             }
         }
 
-        private void HandlePreviewMouseWheel(object sender, MouseWheelEventArgs e) // 스크롤 이벤트 처리
+        private void HandlePreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
             if (!e.Handled)
             {
@@ -572,7 +470,7 @@ namespace WorkPartner
                 var eventArg = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta);
                 eventArg.RoutedEvent = UIElement.MouseWheelEvent;
                 eventArg.Source = sender;
-                if (sender is UIElement parent) // 타입 캐스팅 추가
+                if (sender is UIElement parent) 
                 {
                     parent.RaiseEvent(eventArg);
                 }
@@ -581,22 +479,18 @@ namespace WorkPartner
 
 
         #region INotifyPropertyChanged 구현
-        // 이 이벤트는 인터페이스 요구사항입니다.
         public event PropertyChangedEventHandler PropertyChanged;
 
-        // 속성 값이 변경될 때 이 메서드를 호출하여 UI에 알립니다.
         protected virtual void NotifyPropertyChanged([CallerMemberName] string propertyName = null)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
-        // 속성 set 접근자에서 사용되는 헬퍼 메서드입니다.
-        // 값이 실제로 변경되었는지 확인하고 변경된 경우에만 NotifyPropertyChanged를 호출합니다.
         protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
         {
-            if (EqualityComparer<T>.Default.Equals(field, value)) return false; // 값이 같으면 아무것도 안 함
-            field = value; // 값을 업데이트
-            NotifyPropertyChanged(propertyName); // UI에 변경 알림
+            if (EqualityComparer<T>.Default.Equals(field, value)) return false; 
+            field = value; 
+            NotifyPropertyChanged(propertyName); 
             return true;
         }
         #endregion
@@ -606,11 +500,9 @@ namespace WorkPartner
             _viewModel = vm;
         }
 
-    } // <- AnalysisPage 클래스 닫는 괄호
-
-    // --- 도우미 클래스 정의 ---
+    }
     public class TaskAnalysisResult { public string TaskName { get; set; } public TimeSpan TotalTime { get; set; } public string TotalTimeFormatted => $"{(int)TotalTime.TotalHours} 시간 {TotalTime.Minutes} 분"; }
     public class WorkRestPattern { public int WorkDurationMinutes { get; set; } public int RestDurationMinutes { get; set; } public int NextSessionFocusScore { get; set; } }
     public class TaskFocusAnalysisResult { public string TaskName { get; set; } public double AverageFocusScore { get; set; } public TimeSpan TotalTime { get; set; } public string TotalTimeFormatted => $"{(int)TotalTime.TotalHours}시간 {TotalTime.Minutes}분"; }
 
-} // <- WorkPartner 네임스페이스 닫는 괄호
+} 

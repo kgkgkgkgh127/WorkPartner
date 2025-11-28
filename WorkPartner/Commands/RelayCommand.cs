@@ -1,6 +1,4 @@
-﻿// 파일: WorkPartner/Commands/RelayCommand.cs
-
-using System;
+﻿using System;
 using System.Windows.Input;
 
 namespace WorkPartner.Commands

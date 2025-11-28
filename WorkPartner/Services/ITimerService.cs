@@ -1,5 +1,4 @@
-﻿// 파일: WorkPartner/Services/ITimerService.cs
-using System;
+﻿using System;
 
 namespace WorkPartner.Services
 {

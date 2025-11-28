@@ -1,11 +1,9 @@
 ﻿using System;
 using System.Drawing;
-// using System.Drawing.Imaging; // (주석 처리)
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-// ✨ [수정] GDI+의 PixelFormat에 대한 별칭(alias) 생성
 using GdiPixelFormat = System.Drawing.Imaging.PixelFormat;
 
 namespace WorkPartner
@@ -33,7 +31,6 @@ namespace WorkPartner
 
                 Rectangle rect = new Rectangle(0, 0, gdiBitmap.Width, gdiBitmap.Height);
 
-                // ✨ [수정] 별칭을 사용하여 GDI+ PixelFormat을 명시
                 System.Drawing.Imaging.BitmapData bmpData = gdiBitmap.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadWrite, GdiPixelFormat.Format32bppArgb);
 
                 IntPtr ptr = bmpData.Scan0;
@@ -105,7 +102,6 @@ namespace WorkPartner
         }
 
 
-        // --- Bitmap <-> BitmapSource 변환 헬퍼 (고화질 버전) ---
 
         private static Bitmap ConvertBitmapSourceToBitmap(BitmapSource bmpSource)
         {
@@ -114,12 +110,10 @@ namespace WorkPartner
             Bitmap gdiBitmap = new Bitmap(
                 formattedSource.PixelWidth,
                 formattedSource.PixelHeight,
-                // ✨ [수정] 별칭을 사용하여 GDI+ PixelFormat을 명시
                 GdiPixelFormat.Format32bppArgb);
 
             Rectangle rect = new Rectangle(0, 0, gdiBitmap.Width, gdiBitmap.Height);
 
-            // ✨ [수정] 별칭을 사용하여 GDI+ PixelFormat을 명시
             System.Drawing.Imaging.BitmapData bmpData = gdiBitmap.LockBits(rect, System.Drawing.Imaging.ImageLockMode.WriteOnly, GdiPixelFormat.Format32bppArgb);
 
             try
@@ -143,14 +137,12 @@ namespace WorkPartner
         {
             Rectangle rect = new Rectangle(0, 0, bitmap.Width, bitmap.Height);
 
-            // ✨ [수정] 별칭을 사용하여 GDI+ PixelFormat을 명시
             System.Drawing.Imaging.BitmapData bmpData = bitmap.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly, GdiPixelFormat.Format32bppArgb);
 
             BitmapSource bmpSource = null;
 
             try
             {
-                // (이 부분은 WPF의 PixelFormats가 맞으므로 수정하지 않음)
                 bmpSource = BitmapSource.Create(
                     bitmap.Width,
                     bitmap.Height,

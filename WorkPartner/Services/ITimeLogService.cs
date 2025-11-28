@@ -1,5 +1,4 @@
-﻿// 파일: Services/ITimeLogService.cs
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 
 namespace WorkPartner.Services

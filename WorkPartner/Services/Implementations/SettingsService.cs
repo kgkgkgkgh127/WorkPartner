@@ -1,5 +1,4 @@
-﻿// 파일: WorkPartner/Services/Implementations/SettingsService.cs
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 
 namespace WorkPartner.Services.Implementations
 {
@@ -18,7 +17,6 @@ namespace WorkPartner.Services.Implementations
             return Task.CompletedTask;
         }
 
-        // ▼▼▼ [이 메서드 전체 추가] ▼▼▼
         public void SaveSettings(AppSettings settings)
         {
             DataManager.SaveSettings(settings);
