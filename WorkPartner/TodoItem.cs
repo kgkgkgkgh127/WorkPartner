@@ -12,6 +12,7 @@ namespace WorkPartner
 
         public string Text { get => _text; set { _text = value; OnPropertyChanged(nameof(Text)); } }
         public bool IsCompleted { get => _isCompleted; set { _isCompleted = value; OnPropertyChanged(nameof(IsCompleted)); } }
+
         public DateTime Date { get => _date; set { _date = value; OnPropertyChanged(nameof(Date)); } }
         public ObservableCollection<TodoItem> SubTasks { get; set; }
         public ObservableCollection<string> Tags { get; set; }
