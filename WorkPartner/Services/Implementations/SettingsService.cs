@@ -18,6 +18,7 @@ namespace WorkPartner.Services.Implementations
         }
 
 
+
         public void SaveSettings(AppSettings settings)
         {
             DataManager.SaveSettings(settings);
